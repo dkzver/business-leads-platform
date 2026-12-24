@@ -19,19 +19,19 @@ body{margin:0;min-height:100dvh;color:var(--ink);font-family:ui-rounded,"SF Pro 
 .bubble:before{content:"";position:absolute;inset:16%;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,#ffffff70 0 4%,transparent 56%),linear-gradient(145deg,#ffffff22,#5a467b12);box-shadow:inset 0 3px 7px #5b447d2b,inset 0 -1px 2px #ffffff7a,0 1px 1px #ffffff80;transition:inset .16s,background .16s,box-shadow .16s}
 .bubble:after{content:"";position:absolute;inset:9%;border-radius:50%;border:2px solid #ffffff00;transform:scale(.7);opacity:0;pointer-events:none}
 .bubble:focus-visible{outline:3px solid #6657c9;outline-offset:3px}
-.bubble.popping{animation:popBurst .38s cubic-bezier(.2,.75,.25,1) forwards;pointer-events:none}
+.bubble.popping{animation:popBurst 3s cubic-bezier(.18,.72,.25,1) forwards;pointer-events:none}
 .bubble.falling{will-change:transform}
-.bubble.entering{animation:dropIn .48s cubic-bezier(.18,.75,.25,1) both}
-.bubble.popping:before{animation:innerPop .38s ease-out forwards}
-.bubble.popping:after{animation:ring .38s ease-out}
+.bubble.entering{animation:dropIn 3s cubic-bezier(.18,.72,.25,1) both}
+.bubble.popping:before{animation:innerPop 3s ease-out forwards}
+.bubble.popping:after{animation:ring 3s ease-out}
 @keyframes dropIn{0%{transform:translateY(-125%) scale(.78);opacity:0}65%{transform:translateY(7%) scale(1.04);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
-@keyframes popBurst{0%{transform:scale(1);opacity:1;filter:brightness(1)}22%{transform:scale(.78);opacity:1;filter:brightness(1.12)}48%{transform:scale(1.08);opacity:.95}100%{transform:scale(1.38);opacity:0;filter:blur(2px)}}
-@keyframes innerPop{0%{inset:16%;opacity:1}30%{inset:28%;opacity:1}100%{inset:48%;opacity:0}}
+@keyframes popBurst{0%{transform:scale(1);opacity:1;filter:brightness(1)}12%{transform:scale(.76);opacity:1;filter:brightness(1.2)}28%{transform:scale(.9);opacity:1}52%{transform:scale(1.12);opacity:.9}100%{transform:scale(.04);opacity:0;filter:blur(4px)}}
+@keyframes innerPop{0%{inset:16%;opacity:1}18%{inset:30%;opacity:1}55%{inset:38%;opacity:.8}100%{inset:50%;opacity:0}}
 .bubble.popping:before{inset:25%;background:radial-gradient(ellipse at 50% 35%,#4c3b7530,#65518a15 65%);box-shadow:inset 0 5px 9px #493b753e,inset 0 -1px 2px #ffffff65}
 .bubble.popping:after{animation:ring .38s ease-out}
 @keyframes press{0%{transform:scale(1)}32%{transform:scale(.83)}58%{transform:scale(.9)}100%{transform:scale(.87);filter:saturate(.88) brightness(.98)}}
 @keyframes ring{0%{transform:scale(.68);opacity:.75;border-color:#fff9}100%{transform:scale(1.22);opacity:0;border-color:#fff0}}
-.particle{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;pointer-events:none;z-index:5;left:50%;top:50%;animation:fly .42s ease-out forwards}
+.particle{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;pointer-events:none;z-index:5;left:50%;top:50%;animation:fly 1.4s ease-out forwards}
 @keyframes fly{0%{transform:translate(-50%,-50%) scale(.6);opacity:.95}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(0);opacity:0}}
 .tip{text-align:center;color:#817a99;font-size:12px;font-weight:600;letter-spacing:.1px;margin-top:-3px}
 .controls{display:flex;gap:10px}.control{flex:1;min-height:48px;border:1px solid #fff;background:#ffffffb8;color:#615b78;border-radius:16px;font-size:13px;font-weight:800;box-shadow:0 5px 16px #5148750b;display:flex;align-items:center;justify-content:center;gap:8px}.control.off{opacity:.66;background:#f0edf7}.control:active,.theme:active{transform:scale(.97)}
@@ -53,45 +53,37 @@ const $=id=>document.getElementById(id),board=$('board');let taps=0,total=Number
 $('total').textContent=total.toLocaleString('ru-RU');const hues=[330,278,194,42,155,15],sets=[['#f5f2ff','#e9e3ff'],['#effaf8','#dff6ef'],['#fff3f6','#ffe2eb'],['#f1f7ff','#dfeeff']];
 function makePopSound(){if(!sound)return;try{ctx ||= new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();const t=ctx.currentTime;const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type='sine';o.frequency.setValueAtTime(520+Math.random()*180,t);o.frequency.exponentialRampToValueAtTime(105+Math.random()*35,t+.085);f.type='lowpass';f.frequency.value=1500;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.19,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(f);f.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.13);
 const n=ctx.createBufferSource(),buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.035),ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);n.buffer=buf;const ng=ctx.createGain();ng.gain.setValueAtTime(.035,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.03);n.connect(ng);ng.connect(ctx.destination);n.start(t)}catch(e){}}
-function particles(b){for(let i=0;i<5;i++){const p=document.createElement('i');p.className='particle';const a=(Math.PI*2*i/5)+Math.random()*.35,dist=20+Math.random()*12;p.style.setProperty('--dx',Math.cos(a)*dist+'px');p.style.setProperty('--dy',Math.sin(a)*dist+'px');p.style.background=['#fff','#fff0b8','#fbe0ff'][i%3];b.appendChild(p);setTimeout(()=>p.remove(),470)}}
+function particles(b){for(let i=0;i<5;i++){const p=document.createElement('i');p.className='particle';const a=(Math.PI*2*i/5)+Math.random()*.35,dist=20+Math.random()*12;p.style.setProperty('--dx',Math.cos(a)*dist+'px');p.style.setProperty('--dy',Math.sin(a)*dist+'px');p.style.background=['#fff','#fff0b8','#fbe0ff'][i%3];b.appendChild(p);setTimeout(()=>p.remove(),1450)}}
 function makeBubble(){const b=document.createElement('button');b.type='button';b.className='bubble';b.style.setProperty('--h',hues[Math.floor(Math.random()*hues.length)]);b.setAttribute('aria-label','Лопнуть пузырёк');b.addEventListener('pointerdown',e=>{e.preventDefault();pop(b)});return b}
 function pop(b){
  if(b.dataset.busy==='1')return;
  const col=Number(b.dataset.col),row=Number(b.dataset.row);
- const column=[...board.children].filter(x=>Number(x.dataset.col)===col).sort((a,z)=>Number(a.dataset.row)-Number(z.dataset.row));
+ if(!Number.isInteger(col)||!Number.isInteger(row))return;
+ const column=[...board.querySelectorAll('.bubble[data-col="'+col+'"]')].filter(x=>x!==b&&!x.classList.contains('popping'));
  if(column.some(x=>x.dataset.busy==='1'))return;
- column.forEach(x=>x.dataset.busy='1');
+ column.forEach(x=>x.dataset.busy='1');b.dataset.busy='1';
  const falling=column.filter(x=>Number(x.dataset.row)<row);
  const popRect=b.getBoundingClientRect(),boardRect=board.getBoundingClientRect();
- const burst=b.cloneNode(false);burst.className='bubble';burst.style.cssText='position:absolute;left:'+(popRect.left-boardRect.left)+'px;top:'+(popRect.top-boardRect.top)+'px;width:'+popRect.width+'px;height:'+popRect.height+'px;z-index:8;pointer-events:none;';
- const before=new Map(falling.map(x=>[x,x.getBoundingClientRect()]));
+ const burst=b.cloneNode(false);burst.className='bubble';burst.style.cssText='position:absolute;left:'+(popRect.left-boardRect.left)+'px;top:'+(popRect.top-boardRect.top)+'px;width:'+popRect.width+'px;height:'+popRect.height+'px;z-index:20;pointer-events:none;';
  board.appendChild(burst);b.remove();burst.classList.add('popping');particles(burst);
- falling.forEach(x=>x.dataset.row=String(Number(x.dataset.row)+1));
- const fresh=makeBubble();fresh.dataset.col=String(col);fresh.dataset.row='0';
- const others=[...board.children].filter(x=>x!==burst&&Number(x.dataset.col)!==col);
- const survivors=column.filter(x=>x!==b);
- const newColumn=[fresh,...survivors].sort((a,z)=>Number(a.dataset.row)-Number(z.dataset.row));
- const all=[...others,...newColumn].sort((a,z)=>Number(a.dataset.row)*6+Number(a.dataset.col)-Number(z.dataset.row)*6-Number(z.dataset.col));
- all.forEach(x=>board.appendChild(x));
+ falling.forEach(x=>{x.dataset.row=String(Number(x.dataset.row)+1);x.style.gridRow=String(Number(x.dataset.row)+1)});
+ const fresh=makeBubble();fresh.dataset.col=String(col);fresh.dataset.row='0';fresh.style.gridColumn=String(col+1);fresh.style.gridRow='1';fresh.classList.add('entering');board.appendChild(fresh);
  falling.forEach(x=>{
-   const old=before.get(x),now=x.getBoundingClientRect(),dy=old.top-now.top;
-   x.classList.add('falling');x.style.transition='none';x.style.transform='translateY('+dy+'px)';
+   x.style.transition='none';x.style.transform='translateY(-'+(popRect.height+parseFloat(getComputedStyle(board).rowGap||0))+'px)';
  });
- requestAnimationFrame(()=>{
-   falling.forEach(x=>{x.getBoundingClientRect();x.style.transition='transform .46s cubic-bezier(.18,.72,.25,1)';x.style.transform='translateY(0)'});
-   fresh.classList.add('entering');
- });
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   falling.forEach(x=>{x.style.transition='transform 3s cubic-bezier(.18,.72,.25,1)';x.style.transform='translateY(0)'});
+ }));
  taps++;total++;$('count').textContent=taps.toLocaleString('ru-RU');$('total').textContent=total.toLocaleString('ru-RU');localStorage.setItem('popit_total',total);
- if(vib){try{if(navigator.vibrate)navigator.vibrate(18);else tg?.HapticFeedback?.impactOccurred?.('light')}catch(e){}}
- try{tg?.HapticFeedback?.impactOccurred?.('medium')}catch(e){}
+ if(vib){try{navigator.vibrate?.(22);tg?.HapticFeedback?.impactOccurred?.('medium')}catch(e){}}
  makePopSound();
  setTimeout(()=>{
-   b.remove();fresh.classList.remove('entering');
-   falling.forEach(x=>{x.classList.remove('falling');x.style.transition='';x.style.transform=''});
-   column.forEach(x=>delete x.dataset.busy);
- },490);
+   burst.remove();fresh.classList.remove('entering');
+   falling.forEach(x=>{x.style.transition='';x.style.transform='';delete x.dataset.busy});
+   delete b.dataset.busy;
+ },3000);
 }
-function arrangeInitial(){[...board.children].forEach((b,i)=>{b.dataset.row=String(Math.floor(i/6));b.dataset.col=String(i%6)})}
+function arrangeInitial(){[...board.children].forEach((b,i)=>{const row=Math.floor(i/6),col=i%6;b.dataset.row=String(row);b.dataset.col=String(col);b.style.gridRow=String(row+1);b.style.gridColumn=String(col+1)})}
 for(let i=0;i<42;i++)board.appendChild(makeBubble());arrangeInitial();
 
 function update(){ $('sound').textContent=sound?'🔊 Звук включён':'🔇 Звук выключен';$('vib').textContent=vib?'📳 Вибрация':'📴 Без вибрации';$('sound').classList.toggle('off',!sound);$('vib').classList.toggle('off',!vib)}
