@@ -62,11 +62,13 @@ function pop(b){
  if(column.some(x=>x.dataset.busy==='1'))return;
  column.forEach(x=>x.dataset.busy='1');
  const falling=column.filter(x=>Number(x.dataset.row)<row);
+ const popRect=b.getBoundingClientRect(),boardRect=board.getBoundingClientRect();
+ const burst=b.cloneNode(false);burst.className='bubble';burst.style.cssText='position:absolute;left:'+(popRect.left-boardRect.left)+'px;top:'+(popRect.top-boardRect.top)+'px;width:'+popRect.width+'px;height:'+popRect.height+'px;z-index:8;pointer-events:none;';
  const before=new Map(falling.map(x=>[x,x.getBoundingClientRect()]));
- b.classList.add('popping');particles(b);
+ board.appendChild(burst);b.remove();burst.classList.add('popping');particles(burst);
  falling.forEach(x=>x.dataset.row=String(Number(x.dataset.row)+1));
  const fresh=makeBubble();fresh.dataset.col=String(col);fresh.dataset.row='0';
- const others=[...board.children].filter(x=>x!==b&&Number(x.dataset.col)!==col);
+ const others=[...board.children].filter(x=>x!==burst&&Number(x.dataset.col)!==col);
  const survivors=column.filter(x=>x!==b);
  const newColumn=[fresh,...survivors].sort((a,z)=>Number(a.dataset.row)-Number(z.dataset.row));
  const all=[...others,...newColumn].sort((a,z)=>Number(a.dataset.row)*6+Number(a.dataset.col)-Number(z.dataset.row)*6-Number(z.dataset.col));
