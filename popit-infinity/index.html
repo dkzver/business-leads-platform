@@ -66,6 +66,7 @@ taps++;total++;$('count').textContent=taps.toLocaleString('ru-RU');$('total').te
 setTimeout(()=>{b.remove();fresh.classList.remove('entering');updated.forEach(x=>{x.classList.remove('falling');x.style.transition='';x.style.transform='';delete x.dataset.busy});delete fresh.dataset.busy},480)
 }
 function arrangeInitial(){[...board.children].forEach((b,i)=>{b.dataset.row=String(Math.floor(i/6));b.dataset.col=String(i%6)})}
+for(let i=0;i<42;i++)board.appendChild(makeBubble());arrangeInitial();
 
 function update(){ $('sound').textContent=sound?'🔊 Звук включён':'🔇 Звук выключен';$('vib').textContent=vib?'📳 Вибрация':'📴 Без вибрации';$('sound').classList.toggle('off',!sound);$('vib').classList.toggle('off',!vib)}
 $('sound').addEventListener('click',()=>{sound=!sound;localStorage.setItem('popit_sound',sound?'on':'off');update();if(sound)makePopSound()});$('vib').addEventListener('click',()=>{vib=!vib;localStorage.setItem('popit_vib',vib?'on':'off');update();if(vib){try{navigator.vibrate?.(16);tg?.HapticFeedback?.selectionChanged?.()}catch(e){}}});
