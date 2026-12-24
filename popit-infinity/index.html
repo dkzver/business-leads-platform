@@ -55,36 +55,36 @@ function makePopSound(){if(!sound)return;try{ctx ||= new(window.AudioContext||wi
 const n=ctx.createBufferSource(),buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.035),ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);n.buffer=buf;const ng=ctx.createGain();ng.gain.setValueAtTime(.035,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.03);n.connect(ng);ng.connect(ctx.destination);n.start(t)}catch(e){}}
 function particles(b){for(let i=0;i<5;i++){const p=document.createElement('i');p.className='particle';const a=(Math.PI*2*i/5)+Math.random()*.35,dist=20+Math.random()*12;p.style.setProperty('--dx',Math.cos(a)*dist+'px');p.style.setProperty('--dy',Math.sin(a)*dist+'px');p.style.background=['#fff','#fff0b8','#fbe0ff'][i%3];b.appendChild(p);setTimeout(()=>p.remove(),1150)}}
 function makeBubble(){const b=document.createElement('button');b.type='button';b.className='bubble';b.style.setProperty('--h',hues[Math.floor(Math.random()*hues.length)]);b.setAttribute('aria-label','Лопнуть пузырёк');b.addEventListener('pointerdown',e=>{e.preventDefault();pop(b)});return b}
-function pop(b){
- if(!b.isConnected||b.dataset.popping==='1')return;
- const col=Number(b.dataset.col),row=Number(b.dataset.row);
- if(!Number.isInteger(col)||!Number.isInteger(row))return;
- const popRect=b.getBoundingClientRect(),boardRect=board.getBoundingClientRect();
- const burst=b.cloneNode(false);burst.className='bubble popping';delete burst.dataset.col;delete burst.dataset.row;delete burst.dataset.busy;
+const columnQueues=Array.from({length:6},()=>({items:[],running:false}));
+function feedback(){
+ if(!vib)return;
+ try{if(tg?.HapticFeedback?.impactOccurred)tg.HapticFeedback.impactOccurred('medium');if(navigator.vibrate)navigator.vibrate(28)}catch(e){}
+}
+function enqueuePop(b){
+ if(!b.isConnected||b.dataset.queued==='1')return;
+ const col=Number(b.dataset.col);if(!Number.isInteger(col))return;
+ b.dataset.queued='1';feedback();makePopSound();
+ taps++;total++;$('count').textContent=taps.toLocaleString('ru-RU');$('total').textContent=total.toLocaleString('ru-RU');localStorage.setItem('popit_total',total);
+ const q=columnQueues[col];q.items.push(b);runColumnQueue(col);
+}
+function runColumnQueue(col){
+ const q=columnQueues[col];if(q.running||!q.items.length)return;
+ q.running=true;const b=q.items.shift();
+ if(!b.isConnected){q.running=false;runColumnQueue(col);return}
+ const row=Number(b.dataset.row),popRect=b.getBoundingClientRect(),boardRect=board.getBoundingClientRect();
+ const burst=b.cloneNode(false);burst.className='bubble popping';burst.removeAttribute('data-col');burst.removeAttribute('data-row');
  burst.style.cssText='position:absolute;left:'+(popRect.left-boardRect.left)+'px;top:'+(popRect.top-boardRect.top)+'px;width:'+popRect.width+'px;height:'+popRect.height+'px;z-index:20;pointer-events:none;';
  board.appendChild(burst);particles(burst);b.remove();
  const column=[...board.querySelectorAll('.bubble[data-col="'+col+'"]')];
  const falling=column.filter(x=>Number(x.dataset.row)<row);
  const starts=new Map(falling.map(x=>[x,x.getBoundingClientRect()]));
- falling.forEach(x=>{
-   x.style.transition='none';x.style.transform='none';
-   x.dataset.row=String(Number(x.dataset.row)+1);
-   x.style.gridRow=String(Number(x.dataset.row)+1);
- });
+ falling.forEach(x=>{x.style.transition='none';x.style.transform='none';x.dataset.row=String(Number(x.dataset.row)+1);x.style.gridRow=String(Number(x.dataset.row)+1)});
  const fresh=makeBubble();fresh.dataset.col=String(col);fresh.dataset.row='0';fresh.style.gridColumn=String(col+1);fresh.style.gridRow='1';fresh.classList.add('entering');board.appendChild(fresh);
- falling.forEach(x=>{
-   const from=starts.get(x),to=x.getBoundingClientRect();
-   const dx=from.left-to.left,dy=from.top-to.top;
-   x.style.transform='translate('+dx+'px,'+dy+'px)';
- });
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-   falling.forEach(x=>{x.style.transition='transform 1.5s cubic-bezier(.18,.72,.25,1)';x.style.transform='translate(0,0)'});
- }));
- taps++;total++;$('count').textContent=taps.toLocaleString('ru-RU');$('total').textContent=total.toLocaleString('ru-RU');localStorage.setItem('popit_total',total);
- if(vib){try{navigator.vibrate?.(22);tg?.HapticFeedback?.impactOccurred?.('medium')}catch(e){}}
- makePopSound();
- setTimeout(()=>{burst.remove();fresh.classList.remove('entering')},1500);
+ falling.forEach(x=>{const from=starts.get(x),to=x.getBoundingClientRect();x.style.transform='translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px)'});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>falling.forEach(x=>{x.style.transition='transform 1.5s cubic-bezier(.18,.72,.25,1)';x.style.transform='translate(0,0)'})));
+ setTimeout(()=>{burst.remove();fresh.classList.remove('entering');falling.forEach(x=>{x.style.transition='';x.style.transform=''});q.running=false;runColumnQueue(col)},1500);
 }
+function pop(b){enqueuePop(b)}
 function arrangeInitial(){[...board.children].forEach((b,i)=>{const row=Math.floor(i/6),col=i%6;b.dataset.row=String(row);b.dataset.col=String(col);b.style.gridRow=String(row+1);b.style.gridColumn=String(col+1)})}
 for(let i=0;i<42;i++)board.appendChild(makeBubble());arrangeInitial();
 
